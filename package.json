@@ -1,0 +1,9 @@
+{
+  "name": "snappy-ig-downloader",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Extensão Chrome (MV3) para baixar fotos, vídeos, Reels, stories e posts em lote do Instagram, sem paywall.",
+  "scripts": {
+    "test": "node tests/parser.test.js"
+  }
+}

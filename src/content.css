@@ -1,0 +1,54 @@
+/* The only element injected into instagram.com's DOM:
+   - the story download button beside the pause/play control.
+   Grid, opened-photo corner and save-side buttons live in our own shadow DOM overlay,
+   so they never affect Instagram's layout. */
+
+.igdl-story-btn {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  padding: 6px !important;
+  margin: 0 2px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: #fff !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  vertical-align: middle !important;
+  opacity: 0.95 !important;
+  pointer-events: auto !important;
+  transition: opacity 0.15s ease, background 0.15s ease !important;
+}
+
+.igdl-story-btn:hover {
+  opacity: 1 !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+
+.igdl-story-btn.igdl-busy {
+  opacity: 1 !important;
+}
+
+.igdl-story-btn.igdl-done,
+.igdl-story-btn.igdl-err {
+  opacity: 1 !important;
+}
+
+.igdl-story-btn svg {
+  width: 20px !important;
+  height: 20px !important;
+  display: block !important;
+  pointer-events: none !important;
+}
+
+.igdl-story-btn.igdl-busy svg {
+  animation: igdl-spin 0.9s linear infinite !important;
+}
+
+@keyframes igdl-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Snappy — IG Downloader</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="header">
+    <span class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1 1v1h12v-1a1 1 0 1 1 2 0v1.5A1.5 1.5 0 0 1 18.5 22h-13A1.5 1.5 0 0 1 4 20.5V19a1 1 0 0 1 1-1Z"/></svg>
+    </span>
+    <div class="brand-text">
+      <div class="title">Snappy</div>
+      <div class="subtitle">Configurações</div>
+    </div>
+  </header>
+
+  <section class="card settings-body">
+    <label class="field">
+      <span>Pasta raiz (dentro de Downloads)</span>
+      <input type="text" id="setRoot" placeholder="Instagram" autocomplete="off" spellcheck="false">
+    </label>
+    <div class="checks">
+      <label class="check"><input type="checkbox" id="setByUser"><span>Separar por usuário</span></label>
+      <label class="check"><input type="checkbox" id="setByDate"><span>Separar por data (AAAA-MM)</span></label>
+      <label class="check"><input type="checkbox" id="setByType"><span>Separar por tipo (fotos/vídeos)</span></label>
+    </div>
+    <label class="field">
+      <span>Nome do arquivo</span>
+      <input type="text" id="setTemplate" placeholder="{shortcode}_{index}" autocomplete="off" spellcheck="false">
+      <small>Variáveis: {shortcode} {username} {index} {type} {date} {ext}</small>
+    </label>
+    <label class="check"><input type="checkbox" id="setButtons"><span>Mostrar botões de download</span></label>
+    <div class="saved" id="savedNote">Salvo automaticamente</div>
+  </section>
+
+  <footer class="footer">
+    Tudo é processado localmente. Sem conta, sem cadastro, sem paywall.
+  </footer>
+
+  <script src="utils.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
