@@ -1,44 +1,22 @@
-# Snappy — Downloader para Instagram
+# Snappy — Instagram Downloader
 
-Extensão para Chrome que baixa fotos, vídeos, carrosséis, Reels e stories direto no Instagram, sem conta, sem limite e sem servidor.
+A lightweight Chrome extension for saving Instagram photos, videos, carousels, Reels, and stories directly from the page — with native-looking buttons, no account, no paywall, and no servers.
 
-## Instalação
+## Features
 
-1. Abra `chrome://extensions`.
-2. Ative o **Modo do desenvolvedor**.
-3. Clique em **Carregar sem compactação** e escolha esta pasta.
-4. Fixe o ícone **Snappy** na barra do Chrome.
-5. Abra o Instagram e faça login.
+- **Feed downloads** — discreet overlay buttons on every post: one on the media corner for the current photo/video, and one beside **Save** for the entire post or carousel.
+- **Carousel-aware** — downloads only the slide currently visible, or the full carousel, with accurate numbering.
+- **Profile grid** — hover a thumbnail to reveal a subtle corner button; downloads all carousel items or the single photo/video.
+- **Opened posts & Reels** — a corner button for the current media and a native-style button next to **Save** for the whole post; works even after refreshing the page.
+- **Stories & highlights** — a button next to pause/play saves the story currently on screen.
+- **Custom organization** — configurable root folder and optional subfolders by user, month, and media type.
+- **Custom file names** — template with `{shortcode}`, `{username}`, `{index}`, `{type}`, `{date}`, `{time}`, and `{ext}`.
+- **Instant settings** — saved automatically and applied to the next download, including Reels.
+- **100% local** — uses your existing Instagram session and Chrome downloads; no accounts, no limits, no telemetry.
+- **Minimal UI** — the on-page control is just a small icon that opens settings only.
 
-Se a extensão já estava aberta antes de instalar ou atualizar, recarregue a extensão em `chrome://extensions` e dê **F5** na aba do Instagram.
+## Notes
 
-## Como usar
-
-- **Feed:** cada post tem um botão no canto da foto (baixa só a mídia atual) e outro ao lado de **Salvar** (baixa o post/carrossel inteiro).
-- **Perfil:** passe o mouse sobre uma foto da grade e clique no botão no canto superior. Carrossel baixa tudo; foto única baixa só ela.
-- **Foto ou Reel aberto:** use o botão no canto da mídia para baixar só a atual, ou o botão ao lado de **Salvar** para baixar tudo.
-- **Stories:** clique no botão ao lado do pause/reproduzir para baixar o story que está na tela.
-
-## Configurações
-
-Clique no ícone pequeno **Snappy** no canto inferior direito da página (ou no ícone da extensão) para abrir as configurações:
-
-- **Pasta raiz:** pasta dentro de Downloads (padrão: `Instagram`).
-- **Separar por usuário / data / tipo:** organiza os arquivos em subpastas.
-- **Nome do arquivo:** padrão `{shortcode}_{index}`. Variáveis: `{shortcode}`, `{username}`, `{index}`, `{type}`, `{date}`, `{time}`, `{ext}`.
-- **Mostrar botões de download:** liga/desliga os botões da grade, do feed e do post.
-
-Exemplo de arquivo salvo:
-
-```
-Downloads/Instagram/alice/POST_abc123_1.jpg
-```
-
-As configurações são salvas na hora e valem para o próximo download. Se já existir um arquivo com o mesmo nome, o Chrome adiciona `(1)`, `(2)`, etc.
-
-## Observações
-
-- Tudo é processado no seu navegador, usando a sessão já logada do Instagram.
-- Baixe somente conteúdo que você tem direito de salvar.
-- Projeto independente, sem vínculo com o Instagram/Meta.
-- Testes: `node tests/parser.test.js` (ou `npm test`).
+- Independent project, not affiliated with Instagram or Meta.
+- Download only content you have the right to save.
+- Tests: `node tests/parser.test.js`
