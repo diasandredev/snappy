@@ -29,8 +29,8 @@ body {
   justify-content: center;
   flex: 0 0 auto;
   color: #fff;
-  background: linear-gradient(135deg, #f9ce34 0%, #ee2a7b 55%, #6228d7 100%);
-  box-shadow: 0 4px 14px rgba(238, 42, 123, 0.3);
+  background: #2e2f37;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
 }
 
 .logo svg { width: 20px; height: 20px; display: block; }

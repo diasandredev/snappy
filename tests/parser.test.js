@@ -314,7 +314,29 @@ test('story bundle from reels_media response', () => {
   assert.strictEqual(bundles[0].username, 'alice');
   assert.strictEqual(bundles[0].slides.length, 2);
   assert.deepStrictEqual(bundles[0].slides.map(s => s.type), ['image', 'video']);
+  assert.strictEqual(bundles[0].slides[0].id, 's1');
+  assert.strictEqual(bundles[0].slides[1].id, 's2');
   assert.strictEqual(bundles[0].slides[0].takenAt, 1700000000);
+});
+
+test('extractSlide picks best story video and keeps numeric pk as id', () => {
+  const res = Parser.extractSlide({
+    pk: '4053477486045288436',
+    media_type: 2,
+    taken_at: 1700000123,
+    user: { username: 'marcelamorgon' },
+    image_versions2: { candidates: [{ width: 1080, height: 1920, url: 'https://cdninstagram.com/cover.jpg' }] },
+    video_versions: [
+      { width: 480, height: 854, url: 'https://cdninstagram.com/low.mp4', bandwidth: 400000 },
+      { width: 1080, height: 1920, url: 'https://cdninstagram.com/high.mp4', bandwidth: 2000000 }
+    ]
+  });
+  assert.ok(res.slide);
+  assert.strictEqual(res.slide.type, 'video');
+  assert.strictEqual(res.slide.url, 'https://cdninstagram.com/high.mp4');
+  assert.strictEqual(res.slide.id, '4053477486045288436');
+  assert.strictEqual(res.slide.width, 1080);
+  assert.strictEqual(res.slide.height, 1920);
 });
 
 test('profile post list is NOT mistaken for a story bundle', () => {

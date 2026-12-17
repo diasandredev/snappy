@@ -30,6 +30,7 @@
   const ui = {};
   const postCache = new Map();
   const storyBundles = new Map();
+  const storySlidesById = new Map();
   let knownPostDocIds = [];
   let scanScheduled = false;
   let overlayObserver = null;
@@ -164,10 +165,20 @@
     return keys;
   }
 
+  function indexStorySlide(slide) {
+    if (!slide || slide.id == null) return;
+    const id = String(slide.id);
+    if (!id) return;
+    storySlidesById.set(id, slide);
+    const base = id.split('_')[0];
+    if (base && base !== id) storySlidesById.set(base, slide);
+  }
+
   function ingestStoryBundles(bundles) {
     if (!Array.isArray(bundles) || !bundles.length) return;
     for (const bundle of bundles) {
       if (!bundle || !Array.isArray(bundle.slides) || !bundle.slides.length) continue;
+      for (const slide of bundle.slides) indexStorySlide(slide);
       for (const key of storyBundleKeys(bundle)) {
         const prev = storyBundles.get(key);
         if (!prev || bundle.slides.length >= prev.slides.length) {
@@ -327,15 +338,17 @@
     // stories & highlights
     if ((m = path.match(/^\/stories\/highlights\/([^/]+)/))) {
       const parts = path.split('/').filter(Boolean);
-      return { type: 'story', highlightId: decodeURIComponent(parts[2] || m[1]), username: null };
+      return { type: 'story', highlightId: decodeURIComponent(parts[2] || m[1]), username: null, storyId: null };
     }
     if ((m = path.match(/^\/stories\/([^/]+)/))) {
       const seg = decodeURIComponent(m[1]);
       if (seg === 'highlights') {
         const parts = path.split('/').filter(Boolean);
-        return { type: 'story', highlightId: parts[2] ? decodeURIComponent(parts[2]) : null, username: null };
+        return { type: 'story', highlightId: parts[2] ? decodeURIComponent(parts[2]) : null, username: null, storyId: null };
       }
-      return { type: 'story', username: seg, highlightId: null };
+      const parts = path.split('/').filter(Boolean);
+      const storyId = parts[2] && /^\d+$/.test(parts[2]) ? parts[2] : null;
+      return { type: 'story', username: seg, highlightId: null, storyId: storyId };
     }
 
     // A post/page opened in a modal (from profile grid, feed, explore, etc.)
@@ -376,6 +389,52 @@
       if (only && only.slides && only.slides.length) return only;
     }
     return null;
+  }
+
+  function findStorySlideInCache(ctx) {
+    if (!ctx || ctx.type !== 'story' || !ctx.storyId) return null;
+    const id = String(ctx.storyId);
+    const direct = storySlidesById.get(id);
+    if (direct) return direct;
+    for (const bundle of storyBundles.values()) {
+      if (!bundle || !Array.isArray(bundle.slides)) continue;
+      for (const slide of bundle.slides) {
+        if (!slide || slide.id == null) continue;
+        const sid = String(slide.id);
+        if (sid === id || sid.split('_')[0] === id) return slide;
+      }
+    }
+    return null;
+  }
+
+  async function resolveStorySlideById(storyId) {
+    if (!storyId || !/^\d+$/.test(String(storyId))) return null;
+    try {
+      const res = await fetch('https://www.instagram.com/api/v1/media/' + encodeURIComponent(storyId) + '/info/', {
+        credentials: 'include',
+        headers: {
+          'X-IG-App-ID': '936619743392459',
+          'Accept': 'application/json,text/plain,*/*'
+        }
+      });
+      if (!res.ok) return null;
+      const text = await res.text();
+      if (!text || text.trim().charAt(0) !== '{') return null;
+      const json = JSON.parse(text);
+      const items = json && Array.isArray(json.items) ? json.items : [];
+      let fallback = null;
+      for (const item of items) {
+        if (!item || typeof item !== 'object') continue;
+        const parsed = Parser.extractSlide(item);
+        if (!parsed || !parsed.slide) continue;
+        const pid = item.pk != null ? String(item.pk) : (item.id != null ? String(item.id).split('_')[0] : '');
+        if (pid === String(storyId)) return parsed.slide;
+        if (!fallback) fallback = parsed.slide;
+      }
+      return fallback;
+    } catch (_) {
+      return null;
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -904,39 +963,54 @@
     }
   }
 
-  function extractCurrentStorySlide() {
-    let mediaEl = null;
-    try {
-      const stack = document.elementsFromPoint(Math.floor(window.innerWidth / 2), Math.floor(window.innerHeight / 2));
-      for (const el of stack) {
-        if (!el || !el.tagName) continue;
-        if (el.tagName === 'VIDEO' || el.tagName === 'IMG') {
-          const r = el.getBoundingClientRect();
-          if (r.width >= 180 && r.height >= 180) { mediaEl = el; break; }
-        }
-      }
-    } catch (_) { /* ignore */ }
-    if (!mediaEl) {
-      let bestArea = 0;
-      for (const el of document.querySelectorAll('video, img')) {
-        if (!isElementVisible(el)) continue;
-        const r = el.getBoundingClientRect();
-        if (r.width < 200 || r.height < 200) continue;
-        const area = r.width * r.height;
-        if (area > bestArea) { bestArea = area; mediaEl = el; }
-      }
-    }
-    if (!mediaEl) return null;
-    const rect = mediaEl.getBoundingClientRect();
-    if (mediaEl.tagName === 'VIDEO') {
-      const url = mediaEl.currentSrc || mediaEl.src || (mediaEl.querySelector('source') ? mediaEl.querySelector('source').src : '');
+  function storySlideFromElement(el) {
+    if (!el || !el.tagName) return null;
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 180 || rect.height < 180) return null;
+    if (el.tagName === 'VIDEO') {
+      const url = el.currentSrc || el.src || (el.querySelector('source') ? el.querySelector('source').src : '');
       if (!/^https?:\/\//i.test(url || '')) return null;
       return { type: 'video', url: url, width: Math.round(rect.width), height: Math.round(rect.height), id: null };
     }
-    const url = pickBestImgUrl(mediaEl);
-    if (!/^https?:\/\//i.test(url || '')) return null;
-    if (!/(cdninstagram\.com|fbcdn\.net)/i.test(url)) return null;
-    return { type: 'image', url: url, width: Math.round(rect.width), height: Math.round(rect.height), id: null };
+    if (el.tagName === 'IMG') {
+      if (el.naturalWidth && el.naturalWidth < 250) return null;
+      const url = pickBestImgUrl(el);
+      if (!/^https?:\/\//i.test(url || '')) return null;
+      if (!/(cdninstagram\.com|fbcdn\.net)/i.test(url)) return null;
+      return { type: 'image', url: url, width: Math.round(rect.width), height: Math.round(rect.height), id: null };
+    }
+    return null;
+  }
+
+  function extractCurrentStorySlide() {
+    let best = null;
+    let bestScore = 0;
+    const consider = function (el, bonus) {
+      try {
+        if (!el || (el.closest && el.closest('#igdl-host'))) return;
+        const slide = storySlideFromElement(el);
+        if (!slide) return;
+        const r = el.getBoundingClientRect();
+        const area = r.width * r.height;
+        const score = area * (slide.type === 'video' ? 1.5 : 1) * (bonus || 1);
+        if (score > bestScore) {
+          bestScore = score;
+          best = slide;
+        }
+      } catch (_) { /* ignore */ }
+    };
+    try {
+      const stack = document.elementsFromPoint(Math.floor(window.innerWidth / 2), Math.floor(window.innerHeight / 2));
+      for (const el of stack) {
+        if (el && (el.tagName === 'VIDEO' || el.tagName === 'IMG')) consider(el, 1.15);
+      }
+    } catch (_) { /* ignore */ }
+    try {
+      for (const el of document.querySelectorAll('video, img')) {
+        if (isElementVisible(el)) consider(el, 1);
+      }
+    } catch (_) { /* ignore */ }
+    return best;
   }
 
   async function downloadCurrentStory(btn) {
@@ -946,11 +1020,6 @@
       showToast('Abra um story ou destaque primeiro.', 'error');
       return;
     }
-    const slide = extractCurrentStorySlide();
-    if (!slide) {
-      showToast('Não encontrei a mídia do story aberto. Avance o story e tente de novo.', 'error');
-      return;
-    }
     storyBusy = true;
     if (btn) {
       btn.dataset.igdlBusy = '1';
@@ -958,13 +1027,17 @@
     }
     try {
       await refreshSettingsFromStorage();
+      let slide = findStorySlideInCache(ctx);
+      if (!slide) slide = extractCurrentStorySlide();
+      if (!slide && ctx.storyId) slide = await resolveStorySlideById(ctx.storyId);
+      if (!slide) throw userError('Não encontrei a mídia do story aberto. Avance o story e tente de novo.');
       const bundle = findStoryBundle(ctx);
       const username = ctx.username || (bundle && bundle.username) || null;
       const code = 'story_' + Utils.sanitizeSegment(username || ctx.highlightId || 'item', 'item', 40);
       const post = {
         code: code,
         username: username,
-        takenAt: Math.floor(Date.now() / 1000),
+        takenAt: slide.takenAt || Math.floor(Date.now() / 1000),
         caption: null,
         incomplete: false,
         slides: [slide]
@@ -1531,20 +1604,21 @@
 .igdl-root[data-open="true"] .igdl-pill { display: none; }
 .igdl-root[data-open="false"] .igdl-panel { display: none; }
 .igdl-pill {
-  display: inline-flex; align-items: center; justify-content: center; padding: 4px;
-  border-radius: 50%; border: 1px solid rgba(255,255,255,.14); background: rgba(17,18,25,.88);
-  color: #fff; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.35); font: inherit;
-  backdrop-filter: blur(10px); transition: transform .15s ease, border-color .15s ease;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,.16);
+  background: #2e2f37; color: #fff; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.35); font: inherit;
+  transition: transform .15s ease, border-color .15s ease, background .15s ease;
 }
-.igdl-pill:hover { border-color: rgba(255,255,255,.3); transform: translateY(-1px); }
+.igdl-pill:hover { background: #3a3b45; border-color: rgba(255,255,255,.28); transform: translateY(-1px); }
 .igdl-logo {
   width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #f9ce34 0%, #ee2a7b 55%, #6228d7 100%); color: #fff; flex: 0 0 auto;
-  box-shadow: 0 3px 10px rgba(238,42,123,.35);
+  background: #2e2f37; color: #fff; flex: 0 0 auto;
 }
 .igdl-logo svg { width: 16px; height: 16px; display: block; }
 .igdl-logo-lg { width: 34px; height: 34px; border-radius: 11px; }
 .igdl-logo-lg svg { width: 20px; height: 20px; }
+.igdl-pill .igdl-logo { width: 100%; height: 100%; border-radius: 50%; background: transparent; }
+.igdl-pill .igdl-logo svg { width: 17px; height: 17px; }
 .igdl-panel {
   width: min(310px, calc(100vw - 32px)); max-height: min(82vh, 760px); display: flex; flex-direction: column;
   background: rgba(16,17,24,.975); border: 1px solid rgba(255,255,255,.11); border-radius: 18px;

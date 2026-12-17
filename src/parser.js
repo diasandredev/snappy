@@ -652,6 +652,7 @@
 
   return {
     hasMediaMarker: hasMediaMarker,
+    extractSlide: extractSlide,
     extractPosts: extractPosts,
     extractStoryBundles: extractStoryBundles,
     extractFromHtml: extractFromHtml,
