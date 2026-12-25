@@ -337,6 +337,7 @@ test('extractSlide picks best story video and keeps numeric pk as id', () => {
   assert.strictEqual(res.slide.id, '4053477486045288436');
   assert.strictEqual(res.slide.width, 1080);
   assert.strictEqual(res.slide.height, 1920);
+  assert.strictEqual(res.slide.takenAt, 1700000123);
 });
 
 test('profile post list is NOT mistaken for a story bundle', () => {

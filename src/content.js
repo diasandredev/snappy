@@ -31,6 +31,7 @@
   const postCache = new Map();
   const storyBundles = new Map();
   const storySlidesById = new Map();
+  const usedStoryCodes = new Set();
   let knownPostDocIds = [];
   let scanScheduled = false;
   let overlayObserver = null;
@@ -1033,20 +1034,32 @@
       if (!slide) throw userError('Não encontrei a mídia do story aberto. Avance o story e tente de novo.');
       const bundle = findStoryBundle(ctx);
       const username = ctx.username || (bundle && bundle.username) || null;
-      const code = 'story_' + Utils.sanitizeSegment(username || ctx.highlightId || 'item', 'item', 40);
+      let takenAt = Number(slide.takenAt);
+      if (takenAt > 1e12) takenAt = Math.floor(takenAt / 1000);
+      if (!isFinite(takenAt) || takenAt <= 0) takenAt = Math.floor(Date.now() / 1000);
+      takenAt = Math.floor(takenAt);
+      const baseCode = 'story_' + Utils.sanitizeSegment(username || ctx.highlightId || 'item', 'item', 40) + '_' + takenAt;
+      let code = baseCode;
+      let codeSuffix = 2;
+      while (usedStoryCodes.has(code)) code = baseCode + '_' + (codeSuffix++);
       const post = {
         code: code,
         username: username,
-        takenAt: slide.takenAt || Math.floor(Date.now() / 1000),
+        takenAt: takenAt,
         caption: null,
         incomplete: false,
         slides: [slide]
       };
+      const storySettings = Object.assign({}, settings);
+      if (!storySettings.template || storySettings.template === Utils.DEFAULT_SETTINGS.template) {
+        storySettings.template = '{shortcode}';
+      }
       const filename = Utils.buildDownloadPath({
-        settings: settings, post: post, slide: slide, index: 0, total: 1, url: slide.url
+        settings: storySettings, post: post, slide: slide, index: 0, total: 1, url: slide.url
       });
       const res = await sendDownload(slide.url, filename);
       if (!res.ok) throw new Error(res.error || 'Falha ao baixar.');
+      usedStoryCodes.add(code);
       if (btn) setBtnState(btn, 'done');
       showToast('Story salvo em Downloads/' + filename + '.', 'success');
     } catch (err) {

@@ -126,6 +126,7 @@
     const hasVideoVersions = Array.isArray(obj.video_versions) && obj.video_versions.length > 0;
     const hasVideoUrl = typeof obj.video_url === 'string' && isHttpUrl(obj.video_url);
     const isVideo = mediaType === 2 || obj.is_video === true || hasVideoVersions || hasVideoUrl;
+    const takenAt = pickNumber(obj.taken_at, obj.taken_at_timestamp);
 
     if (isVideo) {
       let v = bestVideoFromVersions(obj.video_versions);
@@ -140,7 +141,8 @@
             url: v.url,
             width: v.width || 0,
             height: v.height || 0,
-            id: obj.pk != null ? String(obj.pk) : (obj.id != null ? String(obj.id) : null)
+            id: obj.pk != null ? String(obj.pk) : (obj.id != null ? String(obj.id) : null),
+            takenAt: takenAt || null
           },
           incomplete: false
         };
@@ -165,7 +167,8 @@
           url: img.url,
           width: img.width || 0,
           height: img.height || 0,
-          id: obj.pk != null ? String(obj.pk) : (obj.id != null ? String(obj.id) : null)
+          id: obj.pk != null ? String(obj.pk) : (obj.id != null ? String(obj.id) : null),
+          takenAt: takenAt || null
         },
         incomplete: false
       };
