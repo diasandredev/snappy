@@ -4,12 +4,15 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
+  const DEFAULT_TEMPLATE = '{username}_{date}_{time}';
+  const LEGACY_DEFAULT_TEMPLATE = '{shortcode}_{index}';
+
   const DEFAULT_SETTINGS = Object.freeze({
     rootFolder: 'Instagram',
     byUser: true,
     byDate: false,
     byType: false,
-    template: '{shortcode}_{index}',
+    template: DEFAULT_TEMPLATE,
     showButtons: true
   });
 
@@ -80,7 +83,7 @@
   }
 
   function expandTemplate(template, vars) {
-    const tpl = String(template == null ? '' : template).trim() || '{shortcode}_{index}';
+    const tpl = String(template == null ? '' : template).trim() || DEFAULT_TEMPLATE;
     return tpl.replace(/\{(\w+)\}/g, function (match, key) {
       if (Object.prototype.hasOwnProperty.call(vars, key)) return String(vars[key] == null ? '' : vars[key]);
       return '';
@@ -96,7 +99,8 @@
     const ext = getExtension(url, slide.type);
     const usernameRaw = post.username ? String(post.username).replace(/^@/, '') : '';
     const usernameSeg = sanitizeSegment(usernameRaw || 'sem_usuario', 'sem_usuario', 50);
-    const dateParts = formatDateParts(post.takenAt);
+    const total = Number(opts.total) || 1;
+    const dateParts = formatDateParts(post.takenAt) || formatDateParts(Math.floor(Date.now() / 1000));
     const typeFolder = slide.type === 'video' ? 'videos' : 'fotos';
 
     const folderParts = sanitizeRootFolder(settings.rootFolder).split('/');
@@ -114,8 +118,9 @@
       ext: ext
     };
 
-    const tpl = String(settings.template == null ? '' : settings.template).trim() || '{shortcode}_{index}';
+    const tpl = String(settings.template == null ? '' : settings.template).trim() || DEFAULT_TEMPLATE;
     let baseName = expandTemplate(tpl, vars);
+    if (total > 1 && !/\{index\}/i.test(tpl)) baseName += '_' + (index + 1);
     baseName = sanitizeSegment(baseName, 'media_' + (index + 1), 120);
     const hasExtPlaceholder = /\{ext\}/i.test(tpl);
     if (!hasExtPlaceholder) {
@@ -150,13 +155,17 @@
     out.byUser = Boolean(input.byUser);
     out.byDate = Boolean(input.byDate);
     out.byType = Boolean(input.byType);
-    if (typeof input.template === 'string') out.template = input.template.trim() || '{shortcode}_{index}';
+    if (typeof input.template === 'string') {
+      const tpl = input.template.trim();
+      if (tpl) out.template = tpl === LEGACY_DEFAULT_TEMPLATE ? DEFAULT_TEMPLATE : tpl;
+    }
     out.showButtons = input.showButtons !== false;
     return out;
   }
 
   return {
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
+    DEFAULT_TEMPLATE: DEFAULT_TEMPLATE,
     sleep: sleep,
     sanitizeSegment: sanitizeSegment,
     sanitizeRootFolder: sanitizeRootFolder,

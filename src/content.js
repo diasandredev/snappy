@@ -81,6 +81,14 @@
     return parts.join('/');
   }
 
+  function usernameHintFromLocation() {
+    const pathPost = getPathPostContext();
+    if (pathPost && pathPost.username) return pathPost.username;
+    const pathProfile = getPathProfileContext();
+    if (pathProfile && pathProfile.username) return pathProfile.username;
+    return null;
+  }
+
   function getCookie(name) {
     try {
       const parts = document.cookie ? document.cookie.split(';') : [];
@@ -758,6 +766,12 @@
         }
       }
       if (!post || !post.slides || !post.slides.length) throw new Error('Mídia não encontrada.');
+      if (!post.username || !post.takenAt) {
+        post = Object.assign({}, post, {
+          username: post.username || usernameHintFromLocation(),
+          takenAt: post.takenAt || Math.floor(Date.now() / 1000)
+        });
+      }
       let folder = '';
       let firstName = '';
       let count = 0;
@@ -935,17 +949,18 @@
         }
       }
       if (!slide) throw new Error('Não encontrei a mídia atual deste post.');
-      const username = (post && post.username) || null;
+      const username = (post && post.username) || usernameHintFromLocation() || null;
       const postMeta = {
         code: (post && post.code) || code,
         username: username,
-        takenAt: post ? post.takenAt : null,
+        takenAt: (post && post.takenAt) || slide.takenAt || Math.floor(Date.now() / 1000),
         caption: null,
         incomplete: false,
         slides: [slide]
       };
+      const totalSlides = post && Array.isArray(post.slides) && post.slides.length ? post.slides.length : 1;
       const filename = Utils.buildDownloadPath({
-        settings: settings, post: postMeta, slide: slide, index: index, total: 1, url: slide.url
+        settings: settings, post: postMeta, slide: slide, index: index, total: totalSlides, url: slide.url
       });
       const res = await sendDownload(slide.url, filename);
       if (!res.ok) throw new Error(res.error || 'Falha ao iniciar download.');
@@ -1746,8 +1761,8 @@ input[type="text"]:focus { border-color: rgba(238,42,123,.72); box-shadow: 0 0 0
                 '<label class="igdl-check"><input type="checkbox" id="igdl-set-bytype"><span>Separar por tipo (fotos/vídeos)</span></label>' +
               '</div>' +
               '<label class="igdl-field"><span>Nome do arquivo</span>' +
-                '<input type="text" id="igdl-set-template" placeholder="{shortcode}_{index}" autocomplete="off" spellcheck="false">' +
-                '<small>Variáveis: {shortcode} {username} {index} {type} {date} {ext}</small></label>' +
+                '<input type="text" id="igdl-set-template" placeholder="{username}_{date}_{time}" autocomplete="off" spellcheck="false">' +
+                '<small>Variáveis: {shortcode} {username} {index} {type} {date} {time} {ext}</small></label>' +
               '<label class="igdl-check"><input type="checkbox" id="igdl-set-buttons"><span>Mostrar botões de download</span></label>' +
               '<div class="igdl-saved" id="igdl-saved-note">Salvo automaticamente</div>' +
             '</div>' +

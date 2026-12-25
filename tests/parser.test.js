@@ -440,6 +440,31 @@ test('buildDownloadPath organizes folders and expands template', () => {
   assert.ok(weirdUser.startsWith('etc/') === false);
 });
 
+test('default template uses username_date_time and adds index only for multi-slide posts', () => {
+  const post = { code: 'DYNjAU2kfhj', username: 'alice', takenAt: 1700000000 };
+  const videoSlide = { type: 'video', url: 'https://cdninstagram.com/v/clip.mp4?x=1' };
+  const parts = Utils.formatDateParts(1700000000);
+  const single = Utils.buildDownloadPath({
+    settings: { rootFolder: 'Instagram', byUser: true, byDate: false, byType: false },
+    post, slide: videoSlide, index: 0, total: 1
+  });
+  assert.strictEqual(single, `Instagram/alice/alice_${parts.date}_${parts.time}.mp4`);
+
+  const multiFirst = Utils.buildDownloadPath({
+    settings: { rootFolder: 'Instagram', byUser: true, byDate: false, byType: false },
+    post, slide: { type: 'image', url: 'https://cdninstagram.com/pic.jpg' }, index: 0, total: 2
+  });
+  const multiSecond = Utils.buildDownloadPath({
+    settings: { rootFolder: 'Instagram', byUser: true, byDate: false, byType: false },
+    post, slide: { type: 'image', url: 'https://cdninstagram.com/pic2.jpg' }, index: 1, total: 2
+  });
+  assert.strictEqual(multiFirst, `Instagram/alice/alice_${parts.date}_${parts.time}_1.jpg`);
+  assert.strictEqual(multiSecond, `Instagram/alice/alice_${parts.date}_${parts.time}_2.jpg`);
+
+  assert.strictEqual(Utils.normalizeSettings(null).template, Utils.DEFAULT_SETTINGS.template);
+  assert.strictEqual(Utils.normalizeSettings({ template: '{shortcode}_{index}' }).template, Utils.DEFAULT_SETTINGS.template);
+});
+
 test('parser-main.js stays in sync with parser.js', () => {
   const fs = require('fs');
   const path = require('path');
